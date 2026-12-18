@@ -159,6 +159,35 @@ the console of the web UI or Telnet (port 23) over Wi-Fi.
 FluidNC Wi-Fi defaults: name `FluidNC`, password `12345678`, address
 http://192.168.0.1. Wi-Fi settings are kept when flashing.
 
+## Update over WLAN
+
+Tried on the installed board `hand` (2026-12-18), without the clamp.
+FluidNC v4.0.0 accepts new firmware over HTTP (`/updatefw`, writes to the
+second app partition and restarts); file system and configuration are
+kept.
+
+1. Arm or machine at rest: the motors lose power during the restart.
+2. Load the firmware (Windows PowerShell: type `curl.exe`):
+   ```bash
+   curl -F "file=@firmware.bin" http://<board-address>/updatefw
+   ```
+   After about 30 s the board runs again; `$I` shows the new version.
+3. Do not overwrite the configuration; upload it as a new file and switch
+   to it, the old one stays on the board as a way back:
+   ```bash
+   curl -F "file=@3axis_hand_v11.yaml;filename=/3axis_hand_v11.yaml" http://<board-address>/files
+   ```
+   (or through the file list of the web UI), then in the console
+   `$Config/Filename=3axis_hand_v11.yaml` and `$Bye`.
+   `$Config/Filename` shows which file is active; download it with
+   `curl -o old.yaml http://<board-address>/<file-name>`.
+4. Way back: load an older `firmware.bin` the same way; configuration with
+   `$Config/Filename=<old file>` and `$Bye`. If the board is no longer on
+   Wi-Fi: clamp and Raspberry Pi as above.
+
+Note: the console takes one command per line; several commands on one line
+give `error:3`.
+
 ## First test on the board
 
 [`01_Accelerometer_LIS2DH12.md`](01_Accelerometer_LIS2DH12.md): `i2c0:`

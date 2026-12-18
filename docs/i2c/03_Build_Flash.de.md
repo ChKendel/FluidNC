@@ -158,6 +158,36 @@ die Konsole schliessen, sonst ist der Port belegt. Alternative: Konsole der Webo
 WLAN-Standard von FluidNC: Name `FluidNC`, Passwort `12345678`, Adresse
 http://192.168.0.1. WLAN-Einstellungen bleiben beim Flashen erhalten.
 
+## Update über WLAN
+
+Am eingebauten Board `hand` erprobt (2026-12-18), ohne Klammer. FluidNC
+v4.0.0 nimmt eine neue Firmware über HTTP an (`/updatefw`, schreibt in die
+zweite App-Partition und startet neu); Dateisystem und Konfiguration
+bleiben erhalten.
+
+1. Arm bzw. Maschine in Ruhestellung: Beim Neustart werden die Motoren
+   stromlos.
+2. Firmware laden (Windows PowerShell: `curl.exe` schreiben):
+   ```bash
+   curl -F "file=@firmware.bin" http://<Board-Adresse>/updatefw
+   ```
+   Nach etwa 30 s läuft das Board wieder; `$I` zeigt die neue Version.
+3. Konfiguration nicht überschreiben, sondern als neue Datei hochladen und
+   umschalten; die alte bleibt als Rückweg auf dem Board:
+   ```bash
+   curl -F "file=@3axis_hand_v11.yaml;filename=/3axis_hand_v11.yaml" http://<Board-Adresse>/files
+   ```
+   (oder über die Dateiliste der Weboberfläche), dann in der Konsole
+   `$Config/Filename=3axis_hand_v11.yaml` und `$Bye`.
+   Welche Datei gerade gilt, zeigt `$Config/Filename`; herunterladen mit
+   `curl -o alt.yaml http://<Board-Adresse>/<Dateiname>`.
+4. Rückweg: ältere `firmware.bin` gleich laden; Konfiguration mit
+   `$Config/Filename=<alte Datei>` und `$Bye`. Ist das Board nicht mehr im
+   WLAN: Klammer und Raspberry Pi wie oben.
+
+Achtung: Die Konsole nimmt einen Befehl je Zeile; mehrere Befehle in einer
+Zeile ergeben `error:3`.
+
 ## Erster Test am Board
 
 [`01_Accelerometer_LIS2DH12.de.md`](01_Accelerometer_LIS2DH12.de.md): `i2c0:`

@@ -206,6 +206,14 @@ Verzögerung beträgt wenige Millisekunden, höchstens 10 ms je fehlgeschlagener
   kann eine Lesung der einen oder anderen Seite verschobene Bytes liefern.
   Deshalb: Ein Gerät unter `sensors:` mit `$Sensors/Read` lesen, nicht mit
   M260/M261.
+  **Am Board gemessen (2026-12-18, Board `hand`):** Der Host las den
+  LIS2DH12 weiter alle 2 s mit M260/M261 (Lage `Q168` + `L6`, Temperatur
+  `Q140` + `L2`), während `lis2dh12` unter `sensors:` lief. Die
+  Temperatur-Antworten lauteten vorher stets `xx 22` / `xx 23`, danach
+  zweimal `FD 90` und `FA 30`: Bytes der Beschleunigung, weil der Poller
+  seinen Zeiger `0xA8` zwischen Zeiger und Lesen des Hosts setzte. Ein Host,
+  der ein Gerät unter `sensors:` noch selbst liest, muss auf
+  `$Sensors/Read` umgestellt werden.
 - I2C-Störungen an langen Kabeln können FluidNC im I2C-Interrupt abstürzen
   lassen (Upstream-Issue #1887, `01_Accelerometer_LIS2DH12.de.md` §5.1.2);
   die Erweiterung kann das nicht verhindern.
@@ -263,9 +271,22 @@ RAM (statisch) +56 Byte.
 
 ## 10 Tests
 
-**Gemacht:** nur Bau (`pio run -e wifi`, keine Warnungen aus den neuen
+**Gemacht:** Bau (`pio run -e wifi`, keine Warnungen aus den neuen
 Dateien); die Grundkonfiguration des VL53L4CD wurde per Skript Byte für
-Byte mit der Tabelle im ULD verglichen. Hardware war keine vorhanden.
+Byte mit der Tabelle im ULD verglichen.
+
+**Erster Test am Board `hand` (2026-12-18)**, Firmware
+`v4.0.0-i2c-27de19df` (Stand dieses Commits ohne Doku), über WLAN geladen
+(`/updatefw`, `03_Build_Flash.de.md` §Update über WLAN):
+
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| – | Start, `$I`, `$SS` | Version richtig, alle drei Treibertests bestanden, WLAN verbunden |
+| 6 | Konfiguration ohne `sensors:` | `$Sensors…` → `error:3`, FluidNC wie vorher ✅ |
+| 2 | `$Sensors` mit `lis2dh12` (`period_ms: 100`) | `state=ok`, `seq` 152 → 424 in etwa 27 s (≈ 10/s) ✅ |
+| 3 | `$Sensors/Read=lis2dh12` | `[SNS:lis2dh12,424,47295,-117,267,838]`, Betrag ≈ 0.89 g, plausibel ✅ |
+| – | Host liest denselben Sensor mit M260/M261 | Kollision gemessen, siehe §7 ⚠️ |
+| 4, 5, 7–10 | Strom, Joggen, falsche Adresse, VL53L4CD, Dauerlauf | offen |
 
 **Am Board zu tun** (zuerst Testboard, dann `hand`; flashen wie in
 `03_Build_Flash.de.md`, dann `sensors:` in `config.yaml` ergänzen und neu

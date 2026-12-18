@@ -297,8 +297,9 @@ bleiben.
    Partitionstabelle `min_littlefs.csv` hat zwei App-Partitionen
    (`app0`/`app1` je 0x1E0000). Die Konfiguration im Dateisystem bleibt
    erhalten. Weg über die Weboberfläche des Boards (Firmware-Update im
-   Einstellungsbereich) oder per Befehl; **beides vorher am Testboard
-   ausprobieren**:
+   Einstellungsbereich) oder per Befehl. **Per Befehl am Board `hand`
+   erprobt (2026-12-18)**, Ablauf in `03_Build_Flash.de.md` §Update über
+   WLAN:
    ```bash
    curl -F "file=@.pio/build/wifi/firmware.bin" http://<Adresse-des-Boards>/updatefw
    ```

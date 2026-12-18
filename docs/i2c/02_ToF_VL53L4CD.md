@@ -294,8 +294,8 @@ stay as they are.
    partition table `min_littlefs.csv` has two app partitions
    (`app0`/`app1`, 0x1E0000 each). The configuration in the file system is
    kept. Either via the board's web interface (firmware update in the
-   settings area) or by command; **try both on the test board
-   first**:
+   settings area) or by command. **Tried by command on the board `hand`
+   (2026-12-18)**, procedure in `03_Build_Flash.md` §Update over WLAN:
    ```bash
    curl -F "file=@.pio/build/wifi/firmware.bin" http://<board-address>/updatefw
    ```

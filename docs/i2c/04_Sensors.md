@@ -200,6 +200,14 @@ milliseconds, at most 10 ms per failed transfer (I2C timeout).
   `M261 P24 L6` while `lis2dh12` is configured) one read of either side
   can return shifted bytes. Therefore: when a device is under `sensors:`,
   read it with `$Sensors/Read` and not with M260/M261.
+  **Measured on the board (2026-12-18, board `hand`):** the host kept
+  reading the LIS2DH12 every 2 s with M260/M261 (attitude `Q168` + `L6`,
+  temperature `Q140` + `L2`) while `lis2dh12` ran under `sensors:`. The
+  temperature answers were always `xx 22` / `xx 23` before, afterwards
+  twice `FD 90` and `FA 30`: acceleration bytes, because the poller set its
+  pointer `0xA8` between the host's pointer write and read. A host that
+  still reads a device under `sensors:` itself must switch to
+  `$Sensors/Read`.
 - I2C disturbances on long cables can crash FluidNC in the I2C interrupt
   (upstream issue #1887, `01_Accelerometer_LIS2DH12.md` §5.1.2); the
   extension cannot prevent that.
@@ -256,9 +264,22 @@ Remaining space in the app partition: 1 966 080 − 1 919 392 =
 
 ## 10 Tests
 
-**Done:** compile only (`pio run -e wifi`, no warnings from the new
-files); the VL53L4CD default configuration was compared byte by byte with
-the ULD table by a script. No hardware was available.
+**Done:** build (`pio run -e wifi`, no warnings from the new files); the
+VL53L4CD default configuration was compared byte by byte with the ULD
+table by a script.
+
+**First test on the board `hand` (2026-12-18)**, firmware
+`v4.0.0-i2c-27de19df` (this commit's code without the docs), loaded over
+WLAN (`/updatefw`, `03_Build_Flash.md` §Update over WLAN):
+
+| No. | Check | Result |
+|---|---|---|
+| – | start, `$I`, `$SS` | version correct, all three driver tests passed, WLAN connected |
+| 6 | configuration without `sensors:` | `$Sensors…` → `error:3`, FluidNC as before ✅ |
+| 2 | `$Sensors` with `lis2dh12` (`period_ms: 100`) | `state=ok`, `seq` 152 → 424 in about 27 s (≈ 10/s) ✅ |
+| 3 | `$Sensors/Read=lis2dh12` | `[SNS:lis2dh12,424,47295,-117,267,838]`, magnitude ≈ 0.89 g, plausible ✅ |
+| – | host reads the same sensor with M260/M261 | collision measured, see §7 ⚠️ |
+| 4, 5, 7–10 | stream, jogging, wrong address, VL53L4CD, long run | open |
 
 **To do on the board** (test board first, then `hand`; flash as in
 `03_Build_Flash.md`, then add `sensors:` to `config.yaml` and restart):
