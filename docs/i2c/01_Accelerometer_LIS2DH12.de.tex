@@ -1,0 +1,236 @@
+% Kapitel aus dem Buch von hardware3Driver (doc/05_Lagesensor.tex, dort
+% eingebunden aus README.de.tex), am 2026-12-18 in den Fork umgezogen; hier
+% ohne Buchrahmen (\bild, \datei, Verweise auf andere Kapitel stammen von
+% dort). Quelle: 01_Accelerometer_LIS2DH12.de.md und 03_Build_Flash.de.md.
+% Stark gekürzt: Zeilenangaben im FluidNC-Code, Registertabellen und die
+% Quellenliste stehen in der .md.
+\chapter{Der Lagesensor: was FluidNC bietet und was fehlt}
+\label{ch:lagesensor}
+
+Auf jedem Board sitzt ein LIS2DH12\index{LIS2DH12}\index{Lagesensor}, ein 3-Achsen-Beschleunigungssensor.
+Er könnte melden, wie ein Gelenk zur Schwerkraft steht. FluidNC v4.0.0 liest
+ihn nicht; dieses Kapitel sagt, was dafür nötig wäre und wie weit die Arbeit
+ist. Nichts davon brauchen Sie, um das Board zu betreiben.
+
+\section{Was ein Beschleunigungssensor kann}
+\label{sec:sensorkann}
+
+In Ruhe misst der Sensor nur eine Beschleunigung: die Erdanziehung. Aus
+ihren Anteilen auf den drei Achsen folgen zwei Neigungswinkel. Das reicht,
+um zu prüfen, ob ein Gelenk mit waagrechter Drehachse dort steht, wo die
+Steuerung es vermutet, etwa nach einem Schrittverlust.
+
+Zwei Grenzen bleiben: Eine Drehung um eine \emph{senkrechte} Achse sieht der
+Sensor nicht, und während einer Bewegung verfälscht die Bewegung selbst den
+Messwert. Der Sensor ist also ein Lagecheck im Stillstand, kein Encoder.
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Angabe} & \textbf{Wert} \\
+\midrule
+Anschluss & I2C-Bus des ESP32 (\gpio{21} SDA, \gpio{22} SCL), Pull-ups 3.3 k$\Omega$ auf dem Board \\
+Adresse & 0x18 = 24 (Pin SA0 an GND; am Board gemessen) \\
+Erkennung & Register WHO\_AM\_I (0x0F) liefert 0x33 \\
+Auflösung & 1 mg je Digit im Bereich $\pm$2 g (High-Resolution) \\
+Interrupt-Ausgänge & nicht verbunden \\
+\bottomrule
+\end{tabularx}
+\medskip
+
+\begin{hinweis}{LIS2DH12, im Schaltplan falsch beschriftet}
+Bestückt ist, was die LCSC-Nummer der BOM sagt: C110926 = LIS2DH12TR. Im
+Schaltplan steht als Wert fälschlich \enquote{LIS2HH12}, ein anderer Sensor
+mit anderer Adresse. Der LIS2DH12 ist registergleich mit dem LIS3DH, den
+ältere Unterlagen des Arms nennen; was dort zum LIS3DH steht, gilt
+sinngemäss.
+\end{hinweis}
+
+\section{Was FluidNC v4.0.0 mitbringt}
+\label{sec:fluidncbietet}
+
+Geprüft am Quellcode von v4.0.0, verglichen mit v4.0.3, v4.0.4, v4.1.1 und
+dem Entwicklungsstand vom November 2026.
+
+\begin{itemize}
+\item \textbf{Einen einfachen I2C-Bus.} In der Konfiguration als Abschnitt
+  \texttt{i2c0:} mit \texttt{sda\_pin}, \texttt{scl\_pin} und
+  \texttt{frequency}. Ohne diesen Abschnitt fasst FluidNC die Pins nicht an.
+  Die Schnittstelle kennt nur \emph{schreiben} und \emph{lesen} als getrennte
+  Vorgänge, kein kombiniertes Schreiben-dann-Lesen (Repeated Start) und
+  keinen Schutz gegen gleichzeitige Zugriffe.
+\item \textbf{Nur zwei Nutzer:} ein OLED-Display und Pin-Erweiterungsbausteine,
+  die niemand mehr pflegt. Keinen Sensor, keine G-Code-Befehle für I2C
+  (M260/M261).
+\item \textbf{Eine Wartungshaltung dagegen.} Die Maintainer raten von I2C ab
+  (\enquote{a reliability problem waiting to happen}) und erwägen, es zu
+  streichen. Neuere Versionen tauschen den I2C-Unterbau aus; auch dort gibt
+  es keinen Sensor.
+\item \textbf{Erweiterungspunkte,} die sich nutzen lassen: Module mit eigenem
+  Abschnitt in der Konfiguration, eigene \texttt{\$}-Befehle, und ein
+  Build, der neue Quelldateien ohne weitere Einstellung mitnimmt.
+\end{itemize}
+
+\section{Der Fork mit M260 und M261}
+\label{sec:fork}
+\index{Fork}
+
+Im Fork \url{https://github.com/ChKendel/FluidNC} gibt es den Zweig
+\texttt{v4.0.0-i2c}: genau das Release v4.0.0 plus ein Commit, der zwei
+G-Code-Befehle ergänzt.
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Befehl} & \textbf{Wirkung} \\
+\midrule
+\texttt{M260} & Bus durchsuchen; \texttt{M260 P<Adresse>} ein Gerät ansprechen; \texttt{M260 P<Adresse> Q<Byte> [R<Byte>]} ein oder zwei Bytes schreiben \\
+\texttt{M261 P<Adresse> L<n>} & \texttt{n} Bytes lesen; Antwort als \texttt{[MSG:INFO: I2CRESP \ldots]}; Eingaben dezimal, gelesene Bytes hexadezimal \\
+\bottomrule
+\end{tabularx}
+\medskip
+
+Damit kann ein Host (der Driver des Arms oder ein Mensch in der Konsole)
+Register des Sensors lesen und die Winkel selbst ausrechnen, ohne dass
+FluidNC den Sensor kennt. Erster Test am Board nach dem Flashen:
+\texttt{M260} findet den Sensor an Adresse 24 (0x18); \texttt{M260 P24 Q15}
+(Registerzeiger auf WHO\_AM\_I) und \texttt{M261 P24 L1} liefern
+\texttt{33} (0x33). Dazu muss \texttt{i2c0:} in der Konfiguration stehen
+(Kapitel~\ref{ch:einrichten}, am Arm \texttt{3axis\_hand\_v8.yaml}).
+
+\begin{falle}{\enquote{I2C: bus 0 not configured}}
+Diese Meldung auf jedes M260 heisst: Die Firmware kann I2C, aber der
+Konfiguration fehlt der Abschnitt \texttt{i2c0:}. So war es beim zweiten
+Board mit \texttt{3axis\_hand\_v7.yaml}. Abschnitt ergänzen, Datei hochladen,
+\texttt{\$Bye}.
+\end{falle}
+
+\subsection*{Die Lage abfragen}
+
+Einmal nach jedem Einschalten wird der Sensor eingeschaltet (100 Messungen
+pro Sekunde, alle Achsen; Bereich $\pm$2~g, hohe Auflösung):
+
+\begin{code}
+M260 P24 Q32 R87
+M260 P24 Q35 R136
+\end{code}
+
+\noindent Für jede Abfrage, möglichst im Stillstand, den Lesezeiger setzen und
+sechs Bytes lesen:
+
+\begin{code}
+M260 P24 Q168
+M261 P24 L6
+\end{code}
+
+\noindent Die Antwort enthält X, Y und Z, je zuerst das niedrige, dann das
+hohe Byte, hexadezimal. Je Achse: hohes Byte mal 256 plus niedriges Byte,
+als Zahl mit Vorzeichen, geteilt durch 16, ergibt Milli-g. Aus den drei
+Werten folgen die Winkel: Roll $=\mathrm{atan2}(Y, Z)$, Pitch
+$=\mathrm{atan2}(-X, \sqrt{Y^2+Z^2})$.
+
+\begin{falle}{Zeiger vor jedem Lesen setzen}
+Ein zweites \texttt{M261 P24 L6} ohne \texttt{M260 P24 Q168} davor liest ab
+dort weiter, wo der Zeiger stehengeblieben ist, und liefert verschobene
+Bytes.
+\end{falle}
+
+In der Konsole der Weboberfläche (Feld \enquote{Commands}): Sensor
+einschalten, Zeiger setzen, sechs Bytes lesen (\texttt{E0 32 B0 02 E0 26} =
+X 814, Y 43, Z 622~mg). Ein zweites \texttt{M261 P24 L6} ohne neuen Zeiger
+liefert verschobene Bytes.
+
+\begin{hinweis}{Stand 24. November 2026}
+Die Firmware aus dem Fork läuft auf einem Board. \texttt{M260} findet den
+Sensor an 0x18, WHO\_AM\_I ist 0x33, und eine erste Messung ergab
+X~=~812, Y~=~42, Z~=~627~mg, zusammen 1027~mg, also die Erdanziehung.
+Zwei Stolpersteine: Über die Klammer allein reicht die Versorgung nicht fürs
+WLAN (Brownout), und beim Bauen müssen Plattform und Web-Bibliotheken auf
+den Stand von v4.0.0 festgelegt werden, sonst liefert der Webserver leere
+Dateien. Ablauf und Befehle: \datei{docs/i2c/03\_Build\_Flash.de.md}.
+
+Am 27.~November lief dieselbe Firmware auf einem zweiten Board
+(\texttt{hand}, mit \texttt{3axis\_hand\_v8.yaml}). Hochkant gestellt
+ergab es X~=~1012, Y~=~$-16$, Z~=~$-76$~mg, zusammen 1015~mg.
+\end{hinweis}
+
+\section{Wie eine saubere Erweiterung aussähe}
+\label{sec:erweiterung}
+
+Vorschlag: ein eigenes Modul in FluidNC, das den Sensor beim Start erkennt
+und einrichtet und auf den Befehl \texttt{\$TL} die beiden Neigungswinkel in
+Grad ausgibt. Als neue Datei im Quellbaum, ohne Eingriff in den Kern; so
+überlebt es ein Update von FluidNC am ehesten. In der Konfiguration:
+
+\begin{code}
+i2c0:
+  sda_pin: gpio.21
+  scl_pin: gpio.22
+  frequency: 100000
+lis2dh12:
+  i2c_num: 0
+  i2c_address: 24       # 0x18
+  samples: 16           # Mittelung
+  axis_map: xyz         # Einbaulage
+  offset_x_deg: 0.0
+  offset_y_deg: 0.0
+\end{code}
+
+Der Befehl misst nur, wenn der Bewegungspuffer leer ist. Für einen Lagecheck
+ist das genau richtig, und es hält den I2C-Verkehr aus dem Zeitfenster der
+Schrittpulse heraus.
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}L l@{}}
+\toprule
+\textbf{Teil} & \textbf{Stunden} \\
+\midrule
+Build-Umgebung aufsetzen, Original flashen & 1--2 \\
+Modul: Konfiguration, Start, \texttt{\$TL}, Umrechnung, Mittelung & 3--4 \\
+Test am Board, Einbaulage und Offsets, Fehlerfälle & 2--3 \\
+Patch-Datei, Dokumentation, Beispiel & 1--2 \\
+\midrule
+\textbf{Grundausbau} & \textbf{7--11} \\
+optional: Feld im Statusbericht \texttt{?} & +2--4 \\
+optional: Plausibilitätsprüfung der Gelenkstellung mit Alarm & +6--12 \\
+\bottomrule
+\end{tabularx}
+\medskip
+
+\begin{falle}{Zwei Master auf einem Bus}
+Sobald \texttt{i2c0:} konfiguriert ist, ist der ESP32 Master des Busses.
+Ein Raspberry Pi an den Lötaugen J16, der den Sensor selbst lesen will, wäre
+ein zweiter Master; FluidNC sieht das nicht vor, und der Bus kann hängen
+bleiben. Entweder liest FluidNC den Sensor, oder der externe Host, und dann
+ohne \texttt{i2c0:} in der Konfiguration.
+\end{falle}
+
+Weitere Risiken, kurz: Ohne externe Pull-ups stürzt FluidNC bei Störungen
+auf dem Bus ab (das Board hat sie). Das OLED-Display teilt sich den Bus ohne
+Schutz; am Board gibt es keines. Und jedes FluidNC-Update verlangt, die
+Erweiterung neu zu prüfen; bis v4.1.1 änderten sich über 500 Dateien.
+
+\section{Patch oder Fork, und was die GPL verlangt}
+\label{sec:patchfork}
+\index{GPL-3.0}
+
+FluidNC steht unter GPL-3.0. Wer eine geänderte Firmware als Binärdatei
+weitergibt, muss den vollständigen geänderten Quelltext zugänglich machen und
+in geänderten Dateien einen Änderungsvermerk setzen. Zwei Formen erfüllen das:
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+ & \textbf{Patch-Dateien im Repository} & \textbf{Zweig im Fork} \\
+\midrule
+GPL-Nachweis & Patch plus Verweis auf das Tag und Bauanleitung & direkt vollständig \\
+Nachvollziehbarkeit & klein, im eigenen Repository, leicht zu prüfen & Diff gegen das Tag im Web, aber zweites Repository \\
+Bauen durch Dritte & klonen und patchen & klonen genügt \\
+Update auf neue Version & Patch neu anwenden, Konflikte sichtbar & Rebase, dieselben Konflikte \\
+\bottomrule
+\end{tabularx}
+\medskip
+
+Der Weg des Projekts (Entscheid 2026-12-01): Entwicklung und Doku nur im
+Zweig \texttt{v4.0.0-i2c} des Forks; das Board-Projekt hardware3Driver
+verweist nur darauf und enthält keine Patch-Dateien.

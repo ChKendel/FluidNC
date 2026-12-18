@@ -7,6 +7,9 @@ without firmware changes per device.
 > Status: scan, probe, 1/2-byte write and read verified on hardware against an
 > LIS3DH accelerometer (see [Typical Usage](#typical-usage--sensor-register-access)).
 
+Devices used on the bus (LIS2DH12 accelerometer, planned VL53L4CD distance
+sensor), building and flashing: [docs/i2c/](docs/i2c/README.md).
+
 ## Prerequisites
 
 An `i2c0:` block must be present in `config.yaml`:
