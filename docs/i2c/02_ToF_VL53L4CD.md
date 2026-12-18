@@ -5,17 +5,19 @@
 > Moved on 2026-12-18 from hardware3Driver `doc/05_TOF_Sensor.md`
 > (commit 8d98906 there).
 
-**Planning only, nothing implemented** (as of 2026-12-18). VL53L4CD sensor
-ordered. Open decisions T1–T7 in §11; planning uses the proposals as a
-provisional assumption.
+**Firmware driver written, untested; the rest is planning** (as of
+2026-12-18). VL53L4CD sensor ordered. The firmware side (§5) is now the
+driver `vl53l4cd` of the generic sensor extension (`04_Sensors.md`),
+compiled on branch `v4.0.0-i2c`, not yet run on a board. Open decisions
+T1–T7 in §11; planning uses the proposals as a provisional assumption.
 
 **Summary.** The VL53L4CD goes on J16, on the same I2C bus as the
-accelerometer (§3). With the current fork (M260/M261) it can only be
-*read*, not set up: its registers have 16-bit addresses, a write command
-needs 3 bytes, `M260` can do 2. Proposal: a dedicated module
-`Sensors/VL53L4CD` in the fork branch on v4.0.0 that starts the sensor
-itself, measures in the background and reports readings as lines `[TOF:…]`
-(§5). The Driver assigns the arm pose to each reading and computes the point
+accelerometer (§3). With M260/M261 alone it can only be *read*, not set
+up: its registers have 16-bit addresses, a write command needs 3 bytes,
+`M260` can do 2. Therefore the driver `vl53l4cd` of the generic sensor
+extension `FluidNC/src/Sensors/` in the fork branch `v4.0.0-i2c` starts the
+sensor itself, measures in the background and reports readings as lines
+`[SNS:vl53l4cd,…]` (§5, `04_Sensors.md`). The Driver assigns the arm pose to each reading and computes the point
 in space (§6). Scan mode and working mode live in the Driver or in an app,
 not in FluidNC (§7). Only the board `hand` is updated, over WLAN
 (`/updatefw`, §8).
@@ -119,21 +121,25 @@ is the fallback if B fails on the board (e.g. bus errors in operation).
    scale or dial gauge. Result: spread per measurement time 20/50/100 ms
    for the choice in §5.2.
 
-## 5 Firmware module (variant B)
+## 5 Firmware: driver in the sensor extension (variant B)
+
+Decided on 2026-12-18: no separate module per sensor, but one generic
+extension `FluidNC/src/Sensors/` for all sensors; the VL53L4CD is its driver
+`vl53l4cd`. Details, commands and tests: `04_Sensors.md`.
 
 ### 5.1 Location and files
 
-- Fork `ChKendel/FluidNC`, new branch **`v4.0.0-i2c-tof`** from
-  `v4.0.0-i2c` (contains M260/M261 and the pinned dependencies,
-  `03_Build_Flash.md`). The board project hardware3Driver
-  only refers to the fork (decision D5 there).
-- new `FluidNC/src/Sensors/VL53L4CD.h/.cpp`: `class VL53L4CD : public
-  ConfigurableModule`, registration
-  `ConfigurableModuleFactory::InstanceBuilder<VL53L4CD> ("vl53l4cd")`
-  (pattern `OLED.cpp:564`, `01_Accelerometer_LIS2DH12.md` §5.1.4). The file
-  is built without changes to `platformio.ini`.
-- Take the register values and the calculation from `SetRangeTiming` from
-  the ULD, ST's BSD notice in the file header.
+- Fork `ChKendel/FluidNC`, branch **`v4.0.0-i2c`** (contains M260/M261 and
+  the pinned dependencies, `03_Build_Flash.md`); no separate branch. The
+  board project hardware3Driver only refers to the fork (decision D5 there).
+- `FluidNC/src/Sensors/VL53L4CD.cpp`: `class VL53L4CD : public
+  SensorDriver`, self-registration
+  `SensorFactory::InstanceBuilder<VL53L4CD> ("vl53l4cd")`; the frame
+  (`Sensors.h/.cpp`) is a `ConfigurableModule` `sensors:` (pattern
+  `OLED.cpp:564`). No original FluidNC file changed, `platformio.ini`
+  unchanged.
+- Register values, start sequence, status mapping and the calculation of
+  `SetRangeTiming` taken from the ULD, ST's BSD notice in the file header.
 
 ### 5.2 Configuration
 
@@ -142,54 +148,60 @@ i2c0:
   sda_pin: gpio.21
   scl_pin: gpio.22
   frequency: 100000
-vl53l4cd:
+sensors:
   i2c_num: 0
-  i2c_address: 41          # 0x29
-  timing_budget_ms: 20     # 10…200; choose from stage 0
-  stream_on_start: false   # lines [TOF:…] only after $TOF/Stream=on
+  vl53l4cd:
+    i2c_address: 41          # 0x29
+    timing_budget_ms: 20     # 10…200; choose from stage 0
+    period_ms: 50            # interval of the "ready" checks
+    stream_ms: 0             # lines [SNS:vl53l4cd,…] only after $Sensors/Stream
 ```
 
-Without a `vl53l4cd:` section FluidNC does not create the module; boards
-without the sensor run unchanged.
+Without a `sensors:` section (or without `vl53l4cd:` in it) FluidNC creates
+nothing; boards without the sensor run unchanged.
 
 ### 5.3 Commands and output
 
 | Command | Effect |
 |---|---|
-| `$TOF` | output one reading (last value, non-blocking) |
-| `$TOF/Stream=on` / `=off` | lines `[TOF:…]` per reading on/off |
-| `$TOF/Init` | restart the sensor (after a bus error) |
+| `$Sensors` | state and last values of all sensors |
+| `$Sensors/Read=vl53l4cd` | output the last reading (cached value, no I2C) |
+| `$Sensors/Stream=vl53l4cd,<ms>` | lines `[SNS:vl53l4cd,…]` at most every `<ms>`; `1` = every reading, `0` = off |
 
-One line per reading, sent directly to all channels (not via the log, so
+One line per reading, sent directly to all channels (level `None`, so
 that `$Message/Level` does not suppress it):
 
 ```
-[TOF:1234,567890,412,0,3,1850]
-      seq  t_ms  mm st sigma signal
+[SNS:vl53l4cd,1234,567890,412,0,3,1850]
+              seq  t_ms  mm st sigma signal
 ```
 
-`seq` = sequence number (gaps = lost readings), `t_ms` = `millis()`
-in the board at read time, `st` = status per ULD (0 = valid), `sigma` in mm,
+`seq` = sequence number (in a stream with `<ms>` = 1, gaps = lost
+readings), `t_ms` = milliseconds since boot at read time (`get_ms()`, same
+time base as `millis()`), `st` = status per ULD (0 = valid), `sigma` in mm,
 `signal` in kcps. A field in the `?` report would also be possible, but it
 needs a change in `Report.cpp` and only delivers as often as the Driver
 polls (T2).
 
 ### 5.4 Flow in the board
 
-- `init()`: check the bus (pattern `OLED.cpp:27`), read identification
-  0xEBAA, otherwise warning and module off; start sequence §2; register the
-  `$` commands.
+- `init()` of `sensors:`: check the bus, register the `$Sensors` commands
+  and the poll hook. First contact in the first poll: read identification
+  0xEBAA, otherwise warning and sensor `disabled`.
+- Start sequence §2 as a non-blocking state machine in the poll: boot
+  wait, default configuration in 16-byte blocks, VHV, then continuous
+  ranging; each wait checked every 2 ms, 1 s timeout.
 - Measure in `poll()` of an additional `Module` (task "poller", core 0,
-  priority 1; `ConfigurableModule` itself has no `poll()`,
-  `01_Accelerometer_LIS2DH12.md` §5.1.4): check "ready" (read 2 bytes), if
-  yes read 0x0089…0x0097 in one block, clear interrupt, buffer the value,
-  output a line when streaming.
+  priority 1; `ConfigurableModule` itself has no `poll()`): check "ready"
+  (read 2 bytes), if yes read 0x0089…0x0097 in one block, clear
+  interrupt, buffer the value, output a line when streaming.
 - **Bus time** at 100 kHz (≈ 90 µs per byte): "ready" ≈ 0.5 ms, result
   ≈ 1.8 ms, clear ≈ 0.4 ms → ≈ 2.7 ms per reading; at 50 Hz ≈ 14 % of the
   bus. The step pulses come from the RMT engine and are not affected by
   this (`01_Accelerometer_LIS2DH12.md` §5.3 risks).
-- Errors (NACK, timeout 10 ms): count them, after 5 in a row stop the module
-  and report `[TOF:ERR,…]`, do not retry until `$TOF/Init`.
+- Errors (NACK, timeout 10 ms): count them, after 5 in a row (or a start
+  timeout) state `error` and report `[SNS:vl53l4cd,ERR,…]`; restart
+  attempt every 5 s automatically (no `Init` command needed).
 
 ### 5.5 I2C questions, to be checked on the board
 
@@ -197,21 +209,20 @@ polls (T2).
   write/read (`01_Accelerometer_LIS2DH12.md` §5.1.1). Stage 0 settles it. If
   not: add `write_read()` with `i2c_master_write_read_device` to `I2CBus`
   (core change, ≈ 20 lines).
-- **Concurrent access**: the Driver reads the LIS2DH12 via M260/M261
-  (main loop), the module in the poller task. Whether the ESP-IDF driver
-  (legacy `driver/i2c.h`) locks each command against the other task has
-  not been checked; pairs of pointer + read each go to *different*
-  devices, so interleaving is harmless there. If errors occur: mutex
-  in `I2CBus::write/read`.
-- **Flash**: currently 1 904 225 of 1 966 080 bytes used (96.9 %, reserve
-  ≈ 62 kB). The module is estimated at a few kB; check with
-  `pio run -t size` after the build. The app partition must stay the same
-  size for the update over WLAN (§8).
+- **Concurrent access**: M260/M261 run in the main loop, the extension in
+  the poller task. Checked 2026-12-18 (`04_Sensors.md` §7): the ESP-IDF
+  v4.4.7 legacy driver holds a per-port mutex for each command list, so
+  each single write or read is atomic; the pair pointer + read is not.
+  Pairs to *different* devices may interleave harmlessly; do not read a
+  device under `sensors:` additionally with M260/M261.
+- **Flash**: with the extension (both drivers) 1 919 392 of 1 966 080
+  bytes (`firmware.bin`, +8.7 kB, reserve ≈ 46 kB; `04_Sensors.md` §9).
+  The app partition must stay the same size for the update over WLAN (§8).
 
 ## 6 Driver (appRobotDriver)
 
 - **`TofService`** following the pattern of `robot/AccelerometerService.js`:
-  reads the lines `[TOF:…]` from the sender `hand` (parser in
+  reads the lines `[SNS:vl53l4cd,…]` from the sender `hand` (parser in
   `WSSenderGrbl.js` next to `I2CRESP`), stores receive time, `seq`,
   distance, status.
 - **Assign the pose**: the arm pose is spread over three boards. For each
@@ -272,10 +283,11 @@ Only the board **`hand`** needs the new firmware; `base` and `elbow`
 stay as they are.
 
 1. **Build** as in `03_Build_Flash.md` (on Linux with a separate
-   PlatformIO folder or on Windows), branch `v4.0.0-i2c-tof`. Check the
+   PlatformIO folder or on Windows), branch `v4.0.0-i2c`. Check the
    size: `firmware.bin` ≤ 1 966 080 bytes.
 2. **Test board first**, on the clip at the Pi: like `upload_lis.sh`, with
-   a separate file `firmware_tof.bin`. Check the startup messages, `$TOF`.
+   a separate file `firmware_tof.bin`. Check the startup messages,
+   `$Sensors` (test list `04_Sensors.md` §10).
 3. **Installed board `hand` over WLAN.** FluidNC v4.0.0 accepts a
    firmware over HTTP: `/updatefw` (`WebUI/WebUIServer.cpp:182`,
    writes to the second app partition, restarts after success). The
@@ -292,8 +304,8 @@ stay as they are.
 4. **Move the arm to a safe rest position first.** The restart de-energizes
    the motors of the board `hand`; afterwards determine the hand's position
    again (homing or `M114 R` as usual).
-5. **Only then** add the `vl53l4cd:` section to the board's `config.yaml`
-   and restart. The other way round, the old firmware reports an
+5. **Only then** add the `sensors:` section (with `vl53l4cd:`) to the
+   board's `config.yaml` and restart. The other way round, the old firmware reports an
    unknown section (not checked how severely).
 6. **Way back**: the board `hand` currently runs
    `v4.0.0-i2c-dafe63e3-dirty` (state with uncommitted changes).
@@ -308,7 +320,7 @@ stay as they are.
 | Part | Effort |
 |---|---|
 | Stage 0: identification via M260/M261, measurement on ESP32 with library | 1–2 h |
-| Module `Sensors/VL53L4CD` (§5) | 4–6 h |
+| Driver `vl53l4cd` in the sensor extension (§5) | written and compiled 2026-12-18; test on the board open |
 | Build, flash test board, check; per round | ≈ 1 h (build ≈ 15 min the first time), expect 2–3 rounds |
 | Host: `TofService`, assignment, robot.json, API (§6) | 4–6 h |
 | Basic scan: stop-and-measure grid, height map (§7.2) | 8–12 h |
@@ -328,20 +340,20 @@ on what the sensor has already seen).
   external pull-ups (§3); if in doubt, variant C.
 - STOP instead of repeated start (§5.5): stage 0 settles it before any line
   of code.
-- Concurrent access module ↔ M260/M261 (§5.5).
-- Flash reserve 62 kB (§5.5).
+- Concurrent access extension ↔ M260/M261 (§5.5).
+- Flash reserve ≈ 46 kB with the extension (§5.5).
 - Update over WLAN fails → clip (§8).
 - Optics: cover glass, sunlight, reflective metal surfaces and very dark
   objects degrade the measurement; discard status ≠ 0.
 - Maintenance: the fork stays on v4.0.0; moving to v4.1.x means
-  re-fitting M260/M261 and the module (`01_Accelerometer_LIS2DH12.md` §5.2).
+  re-fitting M260/M261 and the extension `Sensors/` (`01_Accelerometer_LIS2DH12.md` §5.2).
 
 ## 11 Open decisions
 
 | No. | Question | Proposal |
 |---|---|---|
 | T1 | Variant A, B or C (§4) | B, fallback C |
-| T2 | Output as a separate line `[TOF:…]` or field in the `?` report | separate line |
+| T2 | Output as a separate line `[SNS:vl53l4cd,…]` or field in the `?` report | separate line (implemented) |
 | T3 | Scan mode in the Driver or in a separate app | Driver: readings + operating mode; app: paths + map |
 | T4 | Scan first stop-and-measure or continuous motion | stop-and-measure |
 | T5 | Mounting location and viewing direction on the hand | author |

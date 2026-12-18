@@ -15,8 +15,11 @@ board; brought out on the solder pads J16 (3.3 V, SDA, SCL, GND).
 
 | Address | Device | Status | Documentation |
 |---|---|---|---|
-| 0x18 | LIS2DH12 accelerometer on the board | working: the host reads it with `M260`/`M261` | [01_Accelerometer_LIS2DH12.md](01_Accelerometer_LIS2DH12.md) |
-| 0x29 | VL53L4CD time-of-flight distance sensor on J16 | planned: own module in FluidNC | [02_ToF_VL53L4CD.md](02_ToF_VL53L4CD.md) |
+| 0x18 | LIS2DH12 accelerometer on the board | working: the host reads it with `M260`/`M261`; driver `lis2dh12` of the sensor extension written, untested on the board | [01_Accelerometer_LIS2DH12.md](01_Accelerometer_LIS2DH12.md), [04_Sensors.md](04_Sensors.md) |
+| 0x29 | VL53L4CD time-of-flight distance sensor on J16 | driver `vl53l4cd` of the sensor extension written, untested (sensor not yet connected) | [02_ToF_VL53L4CD.md](02_ToF_VL53L4CD.md), [04_Sensors.md](04_Sensors.md) |
+
+Both are served by the generic sensor extension `FluidNC/src/Sensors/`
+(section `sensors:`, commands `$Sensors…`, lines `[SNS:…]`).
 
 ## Files
 
@@ -26,8 +29,9 @@ board; brought out on the solder pads J16 (3.3 V, SDA, SCL, GND).
 | [`../i2c-gcode-integration.md`](../i2c-gcode-integration.md) | analysis and implementation of `M260`/`M261` (German) |
 | [01_Accelerometer_LIS2DH12.md](01_Accelerometer_LIS2DH12.md) | what FluidNC v4.0.0 offers for I2C, accelerometer, proposed module, patch or fork |
 | `01_Accelerometer_LIS2DH12.de.tex` | shortened German version as a book chapter (from the hardware3Driver book) |
-| [02_ToF_VL53L4CD.md](02_ToF_VL53L4CD.md) | VL53L4CD plan: module, host side, scan mode, update over WLAN |
+| [02_ToF_VL53L4CD.md](02_ToF_VL53L4CD.md) | VL53L4CD plan: firmware side, host side, scan mode, update over WLAN |
 | [03_Build_Flash.md](03_Build_Flash.md) | branches, building, flashing, first measurements on the board |
+| [04_Sensors.md](04_Sensors.md) | generic sensor extension `Sensors/`: YAML, commands, output lines, threading, adding a sensor, tests |
 
 Each `.md` has a German counterpart `.de.md`.
 
@@ -36,7 +40,7 @@ Each `.md` has a German counterpart `.de.md`.
 | Branch | Content |
 |---|---|
 | `main` | copy of bdring/FluidNC main, only for keeping up to date |
-| `v4.0.0-i2c` | tag v4.0.0 + `M260`/`M261` + pinned dependencies; release `v4.0.0-i2c-1`; runs on the board `hand` |
+| `v4.0.0-i2c` | tag v4.0.0 + `M260`/`M261` + pinned dependencies; release `v4.0.0-i2c-1`; runs on the board `hand`; since 2026-12-18 also the sensor extension `Sensors/` (not yet on a board) |
 | `i2c-alt-4aa40185` | old state, kept for reference |
 
 License: GPL-3.0, like FluidNC.

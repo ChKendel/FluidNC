@@ -125,6 +125,13 @@ A second `M261 P24 L6` without a new pointer returns shifted bytes.
 
 ## 5.3 Proposal «LIS3DH tilt sensor in FluidNC»
 
+> **Realized (2026-12-18)** in a different form: not as a separate module,
+> but as the driver `lis2dh12` of the generic sensor extension
+> `FluidNC/src/Sensors/` (section `sensors:`, `$Sensors/Read=lis2dh12`,
+> lines `[SNS:lis2dh12,…]` in mg, cached in the poller, no `Report.cpp`
+> change); see [04_Sensors.md](04_Sensors.md). Angles and averaging stay on
+> the host. The proposal below is kept as background.
+
 **Goal**: tilt (two angles, degrees) readable via a `$` command, optionally as a field in the `?` status; optionally a plausibility check of the joint position.
 **Physical limitation**: an accelerometer only measures the orientation relative to gravity. Rotations about a **vertical** axis (e.g. SCARA joints) are invisible; only joints with a non-vertical rotation axis can be checked, and only at rest (motion acceleration distorts the result).
 

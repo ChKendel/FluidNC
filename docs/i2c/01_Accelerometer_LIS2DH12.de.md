@@ -125,6 +125,14 @@ Ein zweites `M261 P24 L6` ohne neuen Zeiger liefert verschobene Bytes.
 
 ## 5.3 Vorschlag «LIS3DH-Neigungssensor in FluidNC»
 
+> **Umgesetzt (2026-12-18)** in anderer Form: nicht als eigenes Modul,
+> sondern als Treiber `lis2dh12` der allgemeinen Sensor-Erweiterung
+> `FluidNC/src/Sensors/` (Abschnitt `sensors:`, `$Sensors/Read=lis2dh12`,
+> Zeilen `[SNS:lis2dh12,…]` in mg, im Poller zwischengespeichert, kein
+> Eingriff in `Report.cpp`); siehe [04_Sensors.de.md](04_Sensors.de.md).
+> Winkel und Mittelung bleiben beim Host. Der Vorschlag unten bleibt als
+> Hintergrund stehen.
+
 **Ziel**: Neigung (zwei Winkel, Grad) lesbar per `$`-Befehl, optional als Feld im `?`-Status; optional Plausibilitätsprüfung der Gelenkstellung.
 **Physikalische Grenze**: Ein Beschleunigungssensor misst nur die Lage zur Schwerkraft. Drehungen um eine **senkrechte** Achse (z. B. SCARA-Gelenke) sind unsichtbar; prüfbar sind nur Gelenke mit nicht-senkrechter Drehachse, und nur in Ruhe (Bewegungsbeschleunigung verfälscht).
 
