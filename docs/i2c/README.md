@@ -15,7 +15,7 @@ board; brought out on the solder pads J16 (3.3 V, SDA, SCL, GND).
 
 | Address | Device | Status | Documentation |
 |---|---|---|---|
-| 0x18 | LIS2DH12 accelerometer on the board | working: the host reads it with `M260`/`M261`; driver `lis2dh12` of the sensor extension written, untested on the board | [01_Accelerometer_LIS2DH12.md](01_Accelerometer_LIS2DH12.md), [04_Sensors.md](04_Sensors.md) |
+| 0x18 | LIS2DH12 accelerometer on the board | working: the host reads it with `M260`/`M261`; driver `lis2dh12` of the sensor extension runs on the board `hand` (first test 2026-12-18, `04_Sensors.md` §10); do not use both ways at once (§7) | [01_Accelerometer_LIS2DH12.md](01_Accelerometer_LIS2DH12.md), [04_Sensors.md](04_Sensors.md) |
 | 0x29 | VL53L4CD time-of-flight distance sensor on J16 | driver `vl53l4cd` of the sensor extension written, untested (sensor not yet connected) | [02_ToF_VL53L4CD.md](02_ToF_VL53L4CD.md), [04_Sensors.md](04_Sensors.md) |
 
 Both are served by the generic sensor extension `FluidNC/src/Sensors/`
@@ -40,7 +40,7 @@ Each `.md` has a German counterpart `.de.md`.
 | Branch | Content |
 |---|---|
 | `main` | copy of bdring/FluidNC main, only for keeping up to date |
-| `v4.0.0-i2c` | tag v4.0.0 + `M260`/`M261` + pinned dependencies; release `v4.0.0-i2c-1`; runs on the board `hand`; since 2026-12-18 also the sensor extension `Sensors/` (not yet on a board) |
+| `v4.0.0-i2c` | tag v4.0.0 + `M260`/`M261` + pinned dependencies; release `v4.0.0-i2c-1`; runs on the board `hand`; since 2026-12-18 also the sensor extension `Sensors/` (first test on the board `hand`, not yet tagged) |
 | `i2c-alt-4aa40185` | old state, kept for reference |
 
 License: GPL-3.0, like FluidNC.
