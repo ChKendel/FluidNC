@@ -8,7 +8,7 @@
 **Firmware-Treiber geschrieben, ungetestet; der Rest ist Planung** (Stand
 2026-12-18). Sensor VL53L4CD bestellt. Die Firmware-Seite (§5) ist jetzt der
 Treiber `vl53l4cd` der allgemeinen Sensor-Erweiterung (`04_Sensors.de.md`),
-gebaut auf Zweig `v4.0.0-i2c`, noch auf keinem Board gelaufen. Offene
+gebaut auf Zweig `main`, noch ohne Sensor gelaufen. Offene
 Entscheide T1–T7 in §11; geplant wird mit den Vorschlägen als vorläufiger
 Annahme.
 
@@ -16,8 +16,8 @@ Annahme.
 Lagesensor (§3). Mit M260/M261 allein lässt er sich nur *lesen*, nicht
 einrichten: Seine Register haben 16-bit-Adressen, ein Schreibbefehl braucht
 3 Bytes, `M260` kann 2. Deshalb startet der Treiber `vl53l4cd` der
-allgemeinen Sensor-Erweiterung `FluidNC/src/Sensors/` im Fork-Zweig
-`v4.0.0-i2c` den Sensor selbst, misst im Hintergrund und meldet Messwerte
+allgemeinen Sensor-Erweiterung `FluidNC/src/Sensors/` im Fork (Zweig
+`main`) den Sensor selbst, misst im Hintergrund und meldet Messwerte
 als Zeilen `[SNS:vl53l4cd,…]` (§5, `04_Sensors.de.md`). Der
 Driver ordnet jeder Messung die Armstellung zu und rechnet den Punkt im
 Raum (§6). Scan-Modus und Arbeitsbetrieb liegen im Driver bzw. in einer App,
@@ -131,7 +131,7 @@ VL53L4CD ist deren Treiber `vl53l4cd`. Einzelheiten, Befehle und Tests:
 
 ### 5.1 Ort und Dateien
 
-- Fork `ChKendel/FluidNC`, Zweig **`v4.0.0-i2c`** (enthält M260/M261 und
+- Fork `ChKendel/FluidNC`, Zweig **`main`** (enthält M260/M261 und
   die festgelegten Abhängigkeiten, `03_Build_Flash.de.md`); kein eigener
   Zweig. Das Board-Projekt hardware3Driver verweist nur auf den Fork (dort
   Entscheid D5).
@@ -286,7 +286,7 @@ Nur das Board **`hand`** braucht die neue Firmware; `base` und `elbow`
 bleiben.
 
 1. **Bauen** wie in `03_Build_Flash.de.md` (unter Linux mit eigenem
-   PlatformIO-Ordner oder unter Windows), Zweig `v4.0.0-i2c`. Grösse
+   PlatformIO-Ordner oder unter Windows), Zweig `main`. Grösse
    prüfen: `firmware.bin` ≤ 1 966 080 Byte.
 2. **Testboard zuerst**, an der Klammer am Pi: wie `upload_lis.sh`, mit
    eigener Datei `firmware_tof.bin`. Startmeldungen prüfen, `$Sensors`
@@ -372,7 +372,7 @@ was der Sensor schon gesehen hat).
   (`src/vl53l4cd_api.h`, `src/vl53l4cd_api.cpp`: `SensorInit`,
   `StartRanging`, `CheckForDataReady`, `SetRangeTiming`, `GetResult`;
   `src/platform.cpp` liest mit Repeated Start), Lizenz BSD-3-Clause
-- FluidNC-Fork https://github.com/ChKendel/FluidNC, Zweig `v4.0.0-i2c`:
+- FluidNC-Fork https://github.com/ChKendel/FluidNC, Zweig `main` (bis 2026-12-18 `v4.0.0-i2c`):
   `FluidNC/src/WebUI/WebUIServer.cpp:182` (`/updatefw`), `:898-977`
   (`WebUpdateUpload`, nur mit Admin-Recht), `FluidNC/src/WebUI/OTA.cpp`
   (ArduinoOTA), `min_littlefs.csv` (app0/app1 je 0x1E0000)

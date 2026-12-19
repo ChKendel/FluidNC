@@ -2,8 +2,8 @@
 
 [English](04_Sensors.md)
 
-**Stand 2026-12-18:** geschrieben und gebaut (`pio run -e wifi`), **noch
-nicht am Board getestet**. Zweig `v4.0.0-i2c`.
+**Stand 2026-12-19:** gebaut (`pio run -e wifi`), `lis2dh12` am Board
+`hand` erstmals getestet (§10), `vl53l4cd` noch ohne Sensor. Zweig `main`.
 
 ## 1 Zweck
 

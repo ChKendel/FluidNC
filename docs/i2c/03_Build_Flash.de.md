@@ -32,6 +32,11 @@ Boards des Arms und wird nur lokal beim Autor aufbewahrt (nicht im Git).
 | `v4.0.0-i2c` | Tag v4.0.0 (b812b52a) + M260/M261 (dafe63e3) + festgelegte Abhängigkeiten (fe35eb46) | Arbeitszweig für die Board-Firmware; diese Firmware läuft auf dem Testboard |
 | `i2c-alt-4aa40185` | 15951904 | alter Stand, gesichert |
 
+**Seit 2026-12-19** nur noch ein Zweig: `main` = der frühere `v4.0.0-i2c`
+mit allen Erweiterungen; `v4.0.0-i2c` und `i2c-alt-4aa40185` sind gelöscht,
+der alte Stand bleibt als Tag `archive/i2c-alt-4aa40185` (README §Zweige).
+Die Tabelle oben ist der Stand 2026-11-24.
+
 `v4.0.0-i2c` gegenüber v4.0.0 (GitHub-Vergleich 2026-11-24): genau ein
 Commit, `FluidNC/src/GCode.cpp` +121, `GCode.h` +4, `README_i2c.md`,
 `docs/i2c-gcode-integration.md`, `UnitTests.vcxproj*`. Übertragen ohne
@@ -45,13 +50,13 @@ Konflikt.
 winget install -e --id Python.Python.3.12
 # danach PowerShell-Fenster schliessen und neu öffnen, sonst fehlt «py»
 cd FluidNC   # Klon dieses Forks
-git checkout v4.0.0-i2c
+git checkout main
 git pull
 py -m pip install platformio intelhex
 py -m platformio run -e wifi
 ```
 
-Der Zweig `v4.0.0-i2c` enthält die festgelegten Abhängigkeiten seit Commit
+Der Zweig (heute `main`, damals `v4.0.0-i2c`) enthält die festgelegten Abhängigkeiten seit Commit
 `fe35eb46` (siehe unten); ein älterer Stand des Zweigs baut eine Firmware
 mit leerer Weboberfläche. Nach einem Wechsel der Abhängigkeiten den Ordner
 `.pio` vorher löschen (`Remove-Item -Recurse -Force .pio`).

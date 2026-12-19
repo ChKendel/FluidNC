@@ -2,8 +2,9 @@
 
 [Deutsch](04_Sensors.de.md)
 
-**Status 2026-12-18:** written and compiled (`pio run -e wifi`), **not yet
-tested on a board**. Branch `v4.0.0-i2c`.
+**Status 2026-12-19:** compiled (`pio run -e wifi`), `lis2dh12` tested for
+the first time on the board `hand` (§10), `vl53l4cd` not yet with a sensor.
+Branch `main`.
 
 ## 1 Purpose
 

@@ -35,10 +35,18 @@ Beide bedient die allgemeine Sensor-Erweiterung `FluidNC/src/Sensors/`
 
 ## Zweige
 
-| Zweig | Inhalt |
+Seit 2026-12-19 gibt es nur noch einen Zweig: **`main`** = FluidNC-Release
+v4.0.0 + `M260`/`M261` + festgelegte Abhängigkeiten + Sensor-Erweiterung
+`Sensors/`. Versionen sind Tags:
+
+| Tag | Inhalt |
 |---|---|
-| `main` | Kopie von bdring/FluidNC main, nur zum Nachziehen |
-| `v4.0.0-i2c` | Tag v4.0.0 + `M260`/`M261` + festgelegte Abhängigkeiten; Release `v4.0.0-i2c-1`; läuft auf dem Board `hand`; seit 2026-12-18 auch die Sensor-Erweiterung `Sensors/` (erster Test am Board `hand`, noch ohne Tag) |
-| `i2c-alt-4aa40185` | alter Stand, gesichert |
+| `v4.0.0-i2c-1` | v4.0.0 + `M260`/`M261` + festgelegte Abhängigkeiten (fe35eb46) |
+| `archive/i2c-alt-4aa40185` | ältester Stand von `M260`/`M261` auf Basis 4aa40185, nur gesichert |
+
+Bis 2026-12-18 hiess der Arbeitszweig `v4.0.0-i2c`, und `main` war eine
+Kopie von bdring/FluidNC main. Das Original ist über das Remote `upstream`
+(bdring/FluidNC) erreichbar; auf neue Releases von FluidNC wird bewusst
+umgezogen, nicht laufend nachgezogen.
 
 Lizenz: GPL-3.0 wie FluidNC.

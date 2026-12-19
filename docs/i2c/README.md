@@ -37,10 +37,18 @@ Each `.md` has a German counterpart `.de.md`.
 
 ## Branches
 
-| Branch | Content |
+Since 2026-12-19 there is only one branch: **`main`** = FluidNC release
+v4.0.0 + `M260`/`M261` + pinned dependencies + sensor extension
+`Sensors/`. Versions are tags:
+
+| Tag | Content |
 |---|---|
-| `main` | copy of bdring/FluidNC main, only for keeping up to date |
-| `v4.0.0-i2c` | tag v4.0.0 + `M260`/`M261` + pinned dependencies; release `v4.0.0-i2c-1`; runs on the board `hand`; since 2026-12-18 also the sensor extension `Sensors/` (first test on the board `hand`, not yet tagged) |
-| `i2c-alt-4aa40185` | old state, kept for reference |
+| `v4.0.0-i2c-1` | v4.0.0 + `M260`/`M261` + pinned dependencies (fe35eb46) |
+| `archive/i2c-alt-4aa40185` | oldest state of `M260`/`M261`, based on 4aa40185, kept for reference only |
+
+Until 2026-12-18 the working branch was called `v4.0.0-i2c`, and `main` was
+a copy of bdring/FluidNC main. The original is reachable through the remote
+`upstream` (bdring/FluidNC); new FluidNC releases are adopted deliberately,
+not synced continuously.
 
 License: GPL-3.0, like FluidNC.

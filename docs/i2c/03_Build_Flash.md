@@ -32,6 +32,11 @@ boards of the arm and is only kept locally by the author (not in Git).
 | `v4.0.0-i2c` | tag v4.0.0 (b812b52a) + M260/M261 (dafe63e3) + pinned dependencies (fe35eb46) | working branch for the board firmware; this firmware runs on the test board |
 | `i2c-alt-4aa40185` | 15951904 | old state, kept for reference |
 
+**Since 2026-12-19** only one branch: `main` = the former `v4.0.0-i2c` with
+all extensions; `v4.0.0-i2c` and `i2c-alt-4aa40185` are deleted, the old
+state is kept as tag `archive/i2c-alt-4aa40185` (README §Branches). The
+table above is the state of 2026-11-24.
+
 `v4.0.0-i2c` compared with v4.0.0 (GitHub compare, 2026-11-24): exactly one
 commit, `FluidNC/src/GCode.cpp` +121, `GCode.h` +4, `README_i2c.md`,
 `docs/i2c-gcode-integration.md`, `UnitTests.vcxproj*`. Transferred without
@@ -45,13 +50,13 @@ conflicts.
 winget install -e --id Python.Python.3.12
 # then close and reopen the PowerShell window, otherwise «py» is missing
 cd FluidNC   # clone of this fork
-git checkout v4.0.0-i2c
+git checkout main
 git pull
 py -m pip install platformio intelhex
 py -m platformio run -e wifi
 ```
 
-The branch `v4.0.0-i2c` contains the pinned dependencies since commit
+The branch (today `main`, then `v4.0.0-i2c`) contains the pinned dependencies since commit
 `fe35eb46` (see below); an older state of the branch builds a firmware
 with an empty web UI. After the dependencies change, delete the `.pio`
 folder first (`Remove-Item -Recurse -Force .pio`).
